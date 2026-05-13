@@ -1,17 +1,13 @@
-import { serveFile } from "jsr:@std/http/file-server";
+import { serve } from "https://deno.land/std/http/server.ts";
 
 Deno.serve(async (req: Request) => {
-  const url = new URL(req.url);
-
-  // Groq API route
-  if (url.pathname === "/api/chat" && req.method === "POST") {
+  if (req.method === "POST" && new URL(req.url).pathname === "/api/chat") {
     const { message } = await req.json();
-    const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY");
 
-    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${GROQ_API_KEY}`,
+        "Authorization": `Bearer ${Deno.env.get("GROQ_API_KEY")}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
@@ -21,14 +17,12 @@ Deno.serve(async (req: Request) => {
       }),
     });
 
-    const data = await response.json();
-    const reply = data.choices[0].message.content;
-
-    return new Response(JSON.stringify({ reply }), {
-      headers: { "Content-Type": "application/json" },
-    });
+    const data = await res.json();
+    return new Response(
+      JSON.stringify({ reply: data.choices[0].message.content }),
+      { headers: { "Content-Type": "application/json" } }
+    );
   }
 
-  // Default - index.html serve చేయి
-  return serveFile(req, "./index.html");
+  return new Response("OK");
 });
